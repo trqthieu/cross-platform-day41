@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+*.exe
+mycli-*
+
+# Compressed files
+*.tar.gz
+*.zip
+
+# Checksums
+*.sha256
+SHA256SUMS
+
+# OS
+.DS_Store

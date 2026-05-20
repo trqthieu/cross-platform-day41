@@ -1,0 +1,149 @@
+name: Build and Release
+
+# TODO: Configure trigger
+# Hint: on.push.tags: ['v*']
+# This workflow should only run when you push a version tag (v1.0.0, v2.1.3, etc.)
+
+jobs:
+  # ============================================
+  # JOB 1: BUILD FOR ALL PLATFORMS
+  # ============================================
+  build:
+    name: Build ${{ matrix.os }}
+    # TODO: Define matrix strategy
+    # Hint: strategy.matrix.include
+    # Include 3 platforms với variables:
+    #   - os: ubuntu-latest / windows-latest / macos-latest
+    #   - target: node20-linux-x64 / node20-win-x64 / node20-macos-x64
+    #   - artifact_name: cli-linux / cli-windows / cli-macos
+    #   - asset_name: mycli-linux-x64 / mycli-win-x64.exe / mycli-macos-x64
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # TODO: Install pkg globally
+      # Hint: npm install -g pkg
+
+      # TODO: Build executable
+      # Hint: pkg . --targets ${{ matrix.target }} --output ${{ matrix.asset_name }}
+
+      # TODO: Verify build works (Linux/Mac)
+      # Condition: if: runner.os != 'Windows'
+      # Run: ./${{ matrix.asset_name }}
+
+      # TODO: Verify build works (Windows)
+      # Condition: if: runner.os == 'Windows'
+      # Run: .\${{ matrix.asset_name }}
+
+      # TODO: Compress binary (Linux/Mac)
+      # Condition: if: runner.os != 'Windows'
+      # Run: tar -czf ${{ matrix.asset_name }}.tar.gz ${{ matrix.asset_name }}
+      # Run: ls -lh ${{ matrix.asset_name }}*
+
+      # TODO: Compress binary (Windows)
+      # Condition: if: runner.os == 'Windows'
+      # Run: Compress-Archive -Path ${{ matrix.asset_name }} -DestinationPath ${{ matrix.asset_name }}.zip
+
+      # TODO: Generate checksum (Linux/Mac)
+      # Condition: if: runner.os != 'Windows'
+      # Run: sha256sum ${{ matrix.asset_name }}.tar.gz > ${{ matrix.asset_name }}.tar.gz.sha256
+      # Run: cat ${{ matrix.asset_name }}.tar.gz.sha256
+
+      # TODO: Generate checksum (Windows)
+      # Condition: if: runner.os == 'Windows'
+      # Run: (PowerShell)
+      #   $hash = Get-FileHash -Algorithm SHA256 ${{ matrix.asset_name }}.zip
+      #   "$($hash.Hash)  ${{ matrix.asset_name }}.zip" | Out-File -Encoding ASCII ...
+
+      # TODO: Upload Linux/macOS artifacts
+      # Condition: if: runner.os != 'Windows'
+      # Name: ${{ matrix.artifact_name }}
+      # Path: (multi-line)
+      #   ${{ matrix.asset_name }}.tar.gz
+      #   ${{ matrix.asset_name }}.tar.gz.sha256
+
+      # TODO: Upload Windows artifacts
+      # Condition: if: runner.os == 'Windows'
+      # Name: ${{ matrix.artifact_name }}
+      # Path: (multi-line)
+      #   ${{ matrix.asset_name }}.zip
+      #   ${{ matrix.asset_name }}.zip.sha256
+
+  # ============================================
+  # JOB 2: CREATE RELEASE
+  # ============================================
+  release:
+    name: Create Release
+    # TODO: Add job dependency
+    # Hint: needs: build
+
+    runs-on: ubuntu-latest
+
+    # TODO: Add permissions
+    # Hint: permissions.contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # TODO: Download all artifacts
+      # Hint: uses: actions/download-artifact@v4
+      #       with:
+      #         path: binaries/
+      # NOTE: Không specify 'name' → download tất cả
+
+      - name: Display downloaded structure
+        run: |
+          echo "Downloaded binaries:"
+          ls -R binaries/
+
+      - name: Prepare release assets
+        run: |
+          mkdir -p release-assets
+          find binaries/ -type f -exec cp {} release-assets/ \;
+          ls -lh release-assets/
+
+      - name: Generate combined checksums
+        run: |
+          cd release-assets
+          sha256sum * > SHA256SUMS
+          cat SHA256SUMS
+
+      # TODO: Create GitHub Release
+      # Hint: uses: softprops/action-gh-release@v1
+      #       with:
+      #         files: release-assets/*
+      #         body: |
+      #           ## 🎉 Release ${{ github.ref_name }}
+      #
+      #           ### 📦 Downloads
+      #
+      #           **Linux:**
+      #           ```bash
+      #           wget https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/mycli-linux-x64.tar.gz
+      #           tar -xzf mycli-linux-x64.tar.gz
+      #           ./mycli-linux-x64
+      #           ```
+      #
+      #           **Windows:**
+      #           Download mycli-win-x64.exe.zip and extract
+      #
+      #           **macOS:**
+      #           ```bash
+      #           curl -LO https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/mycli-macos-x64.tar.gz
+      #           tar -xzf mycli-macos-x64.tar.gz
+      #           ./mycli-macos-x64
+      #           ```
+      #
+      #           ### ✅ Verify Downloads
+      #
+      #           ```bash
+      #           sha256sum -c SHA256SUMS
+      #           ```
